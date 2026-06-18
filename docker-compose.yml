@@ -1,0 +1,62 @@
+# =====================================================
+# EnterpriseRAG-Matcher 一键启动 (生产/演示)
+# 使用: docker-compose up -d
+# 依赖: 主机已启动 Ollama (ollama serve)
+# =====================================================
+
+version: "3.9"
+
+services:
+  # ---------- 主服务: FastAPI Backend ----------
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: enterprise-rag-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # 容器外 Ollama 地址（host.docker.internal 在 Mac/Win 工作）
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # Embedding 离线模式
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      # 持久化数据（业务数据、向量库、日志）
+      - ./data:/app/data
+    extra_hosts:
+      # 允许容器访问宿主机上的 Ollama
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/monitoring/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 2G
+
+  # ---------- (可选) 前端独立服务 ----------
+  # 如需前后端分离部署，反注释
+  # frontend:
+  #   image: nginx:alpine
+  #   container_name: enterprise-rag-frontend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "3000:80"
+  #   volumes:
+  #     - ./frontend/dist:/usr/share/nginx/html:ro
+  #     - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  #   depends_on:
+  #     - backend
+
+# 默认网络
+networks:
+  default:
+    name: enterprise-rag-net
