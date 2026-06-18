@@ -195,16 +195,11 @@ EnterpriseRAG-Matcher/
 ## 快速开始
 
 ```bash
-# 1. 启动 Ollama 并拉取模型
-ollama serve
-ollama pull qwen2.5:3b
-ollama pull qwen2.5vl:3b
-
-# 2. 启动后端
+# 1. 启动后端
 python -m backend.main
 # → http://localhost:8000
 
-# 3. 启动前端
+# 2. 启动前端
 cd frontend && npm install && npm run dev
 # → http://localhost:3000
 ```
